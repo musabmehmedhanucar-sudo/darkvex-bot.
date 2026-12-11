@@ -662,6 +662,11 @@ async def before_check_youtube():
 
 @bot.event
 async def on_ready():
+    try:
+        await bot.tree.sync()
+        print("[SLASH] Komutlar senkronize edildi!")
+    except Exception as e:
+        print(f"[SYNC HATA] {e}")
     bot.add_view(TicketView())
     bot.add_view(CloseView())
     bot.add_view(VerifyView())
@@ -736,14 +741,27 @@ async def fetch_latest_news():
 
 
 
-@bot.tree.command(name="burahaber", description="GND Gündem güncel doğrulanmış haberleri listeler.")
-async def bura_haber(interaction: discord.Interaction):
-    await interaction.response.defer(thinking=True)
+
+
+@bot.command(name="burahaber")
+async def bura_haber(ctx):
+    """GND Gündem güncel doğrulanmış haberleri listeler."""
+    try:
+        await ctx.message.delete()
+    except:
+        pass
+    
+    loading_msg = await ctx.send("📰 **GND Gündem** haber kaynakları taranıyor, çapraz doğrulamalar yapılıyor...")
     
     articles = await fetch_latest_news()
     if not articles:
-        await interaction.followup.send("❌ Şu anda taranabilen güncel haber bulunamadı.", ephemeral=True)
+        await loading_msg.edit(content="❌ Şu anda taranabilen güncel haber bulunamadı.")
         return
+
+    try:
+        await loading_msg.delete()
+    except:
+        pass
 
     for item in articles[:5]:
         embed = discord.Embed(
@@ -753,10 +771,10 @@ async def bura_haber(interaction: discord.Interaction):
             color=0xFFFFFF,
             timestamp=datetime.now()
         )
-        embed.set_author(name="GND Gündem | Son Dakika Doğrulanmış Haber", icon_url=interaction.guild.icon.url if interaction.guild and interaction.guild.icon else None)
+        embed.set_author(name="GND Gündem | Son Dakika Doğrulanmış Haber", icon_url=ctx.guild.icon.url if ctx.guild.icon else None)
         embed.set_footer(text=f"Yayınlanma: {item['published']} | GND Gündem Bot", icon_url=bot.user.display_avatar.url if bot.user else None)
         
         if item["media_url"]:
             embed.set_image(url=item["media_url"])
 
-        await interaction.followup.send(embed=embed)
+        await ctx.send(embed=embed)
