@@ -734,104 +734,16 @@ async def fetch_latest_news():
     
     return news_list
 
-@bot.command(name="burahaber")
-async def bura_haber(ctx):
-    """Güncel güvenilir haberleri, sosyal medya ve arama trendlerini tarayıp kanala atar."""
-    await ctx.message.delete()
-    
-    loading_msg = await ctx.send("📰 **GND Gündem** haber kaynakları taranıyor, çapraz doğrulamalar yapılıyor...")
-    
-    articles = await fetch_latest_news()
-    if not articles:
-        await loading_msg.edit(content="❌ Şu anda taranabilen güncel haber bulunamadı.")
-        return
-
-    await loading_msg.delete()
-
-    for item in articles[:5]: # En güncel 5 haberi gönder
-        embed = discord.Embed(
-            title=item["title"],
-            url=item["link"],
-            description=f"🔍 **Kaynak / Doğrulama:** {item['source']}\n🔗 [Habere Git için Tıkla]({item['link']})",
-            color=0xFFFFFF,
-            timestamp=datetime.now()
-        )
-        embed.set_author(name="GND Gündem | Son Dakika Doğrulanmış Haber", icon_url=ctx.guild.icon.url if ctx.guild.icon else None)
-        embed.set_footer(text=f"Yayınlanma: {item['published']} | GND Gündem Bot", icon_url=bot.user.display_avatar.url if bot.user else None)
-        
-        if item["media_url"]:
-            embed.set_image(url=item["media_url"])
-
-        await ctx.send(embed=embed)
 
 
-# ==========================================
-# HABER KOMUTU ENTGRASYONU
-# ==========================================
-import feedparser
-from datetime import datetime
-
-# ==========================================
-# GÜNDEM HABER SİSTEMİ (@GND Gündem)
-# ==========================================
-
-GOOGLE_NEWS_RSS = "https://news.google.com/rss?hl=tr&gl=TR&ceid=TR:tr"
-
-async def fetch_latest_news():
-    news_list = []
-    try:
-        feed = feedparser.parse(GOOGLE_NEWS_RSS)
-        for entry in feed.entries[:10]:
-            title = entry.get('title', 'Başlıksız Haber')
-            link = entry.get('link', '')
-            published = entry.get('published', datetime.now().strftime('%d.%m.%Y %H:%M'))
-            
-            source = "Google Haberler"
-            if " - " in title:
-                parts = title.rsplit(" - ", 1)
-                title = parts[0]
-                source = parts[1]
-
-            media_url = None
-            if hasattr(entry, 'media_content') and entry.media_content:
-                media_url = entry.media_content[0].get('url')
-            elif hasattr(entry, 'links'):
-                for l in entry.links:
-                    if 'image' in l.get('type', ''):
-                        media_url = l.get('href')
-                        break
-
-            news_list.append({
-                "title": title,
-                "link": link,
-                "source": source,
-                "published": published,
-                "media_url": media_url
-            })
-    except Exception as e:
-        print(f"[HABER HATA] {e}")
-    
-    return news_list
-
-@bot.command(name="burahaber")
-async def bura_haber(ctx):
-    """Güncel güvenilir haberleri, sosyal medya ve arama trendlerini tarayıp kanala atar."""
-    try:
-        await ctx.message.delete()
-    except:
-        pass
-    
-    loading_msg = await ctx.send("📰 **GND Gündem** haber kaynakları taranıyor, çapraz doğrulamalar yapılıyor...")
+@bot.tree.command(name="burahaber", description="GND Gündem güncel doğrulanmış haberleri listeler.")
+async def bura_haber(interaction: discord.Interaction):
+    await interaction.response.defer(thinking=True)
     
     articles = await fetch_latest_news()
     if not articles:
-        await loading_msg.edit(content="❌ Şu anda taranabilen güncel haber bulunamadı.")
+        await interaction.followup.send("❌ Şu anda taranabilen güncel haber bulunamadı.", ephemeral=True)
         return
-
-    try:
-        await loading_msg.delete()
-    except:
-        pass
 
     for item in articles[:5]:
         embed = discord.Embed(
@@ -841,10 +753,10 @@ async def bura_haber(ctx):
             color=0xFFFFFF,
             timestamp=datetime.now()
         )
-        embed.set_author(name="GND Gündem | Son Dakika Doğrulanmış Haber", icon_url=ctx.guild.icon.url if ctx.guild.icon else None)
+        embed.set_author(name="GND Gündem | Son Dakika Doğrulanmış Haber", icon_url=interaction.guild.icon.url if interaction.guild and interaction.guild.icon else None)
         embed.set_footer(text=f"Yayınlanma: {item['published']} | GND Gündem Bot", icon_url=bot.user.display_avatar.url if bot.user else None)
         
         if item["media_url"]:
             embed.set_image(url=item["media_url"])
 
-        await ctx.send(embed=embed)
+        await interaction.followup.send(embed=embed)
