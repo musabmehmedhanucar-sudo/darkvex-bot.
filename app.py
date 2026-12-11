@@ -694,6 +694,10 @@ import aiohttp
 from bs4 import BeautifulSoup
 from datetime import datetime
 
+intents = discord.Intents.default()
+intents.message_content = True
+bot = commands.Bot(command_prefix="!", intents=intents)
+
 # ==========================================
 # GÜNDEM HABER SİSTEMİ (@GND Gündem)
 # ==========================================
