@@ -1,5 +1,5 @@
 import feedparser
-﻿import os
+import os
 from flask import Flask, request
 import threading
 import sqlite3
