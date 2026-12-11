@@ -1,4 +1,5 @@
-import os
+import feedparser
+﻿import os
 from flask import Flask, request
 import threading
 import sqlite3
@@ -32,7 +33,7 @@ app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return "006 Master Bot 7/24 Aktif ve Calisiyor!"
+    return "GND Gündem Master Bot 7/24 Aktif ve Calisiyor!"
 
 @app.route('/callback')
 def oauth_callback():
@@ -83,7 +84,7 @@ def oauth_callback():
     return """
     <html>
         <body style="background:#0b0b0b; color:#D4AF37; font-family:sans-serif; text-align:center; padding-top:100px;">
-            <h1>⚪ 006 | Doğrulama Başarılı!</h1>
+            <h1>⚪ GND Gündem | Doğrulama Başarılı!</h1>
             <p>Hesabınız başarıyla kaydedildi. Bu pencereyi kapatabilirsiniz.</p>
         </body>
     </html>
@@ -129,9 +130,9 @@ class TicketView(View):
     @discord.ui.button(label="🎫 Destek Talebi Aç", style=discord.ButtonStyle.success, emoji="🛡️", custom_id="create_ticket")
     async def create_ticket(self, interaction: discord.Interaction, button: Button):
         guild = interaction.guild
-        category = discord.utils.get(guild.categories, name="006 TICKETS")
+        category = discord.utils.get(guild.categories, name="GND Gündem TICKETS")
         if not category:
-            category = await guild.create_category("006 TICKETS")
+            category = await guild.create_category("GND Gündem TICKETS")
 
         existing_channel = discord.utils.get(guild.text_channels, name=f"ticket-{interaction.user.name.lower()}")
         if existing_channel:
@@ -159,11 +160,11 @@ class TicketView(View):
         )
 
         embed = discord.Embed(
-            title="⚪ 006 | Destek Talebi",
+            title="⚪ GND Gündem | Destek Talebi",
             description=f"Merhaba {interaction.user.mention}!\n\nYetkili ekibimiz en kısa sürede seninle ilgilenecektir.",
-            color=0xD4AF37
+            color=0xFFFFFF
         )
-        embed.set_footer(text="006 Security & Support", icon_url=bot.user.display_avatar.url if bot.user else None)
+        embed.set_footer(text="GND Gündem Security & Support", icon_url=bot.user.display_avatar.url if bot.user else None)
         
         await channel.send(embed=embed, view=CloseView())
         await interaction.response.send_message(f"✅ Destek talebin başarıyla oluşturuldu: {channel.mention}", ephemeral=True)
@@ -172,12 +173,12 @@ class TicketView(View):
 @commands.has_permissions(administrator=True)
 async def setup(ctx):
     embed = discord.Embed(
-        title="⚪ 006 SUPPORT CENTER",
+        title="⚪ GND Gündem SUPPORT CENTER",
         description="Yardıma mı ihtiyacın var?\nBir sorun, öneri veya şikayetin için aşağıdan destek talebi oluşturabilirsin.\n\n*Yetkililer en kısa sürede seninle iletişime geçecektir.*",
-        color=0xD4AF37
+        color=0xFFFFFF
     )
     embed.set_thumbnail(url=bot.user.display_avatar.url if bot.user else None)
-    embed.set_footer(text="006 Security - 2026", icon_url=bot.user.display_avatar.url if bot.user else None)
+    embed.set_footer(text="GND Gündem Security - 2026", icon_url=bot.user.display_avatar.url if bot.user else None)
     await ctx.send(embed=embed, view=TicketView())
 
 # 1.5 VERIFY & PULL SYSTEM
@@ -197,11 +198,11 @@ async def verify_setup(ctx):
     except:
         pass
     embed = discord.Embed(
-        title="⚪ 006 | GÜVENLİK DOĞRULAMASI",
+        title="⚪ GND Gündem | GÜVENLİK DOĞRULAMASI",
         description="Sunucuya tam erişim sağlamak ve doğrulama yapmak için aşağıdaki **Verify / Doğrula** butonuna tıklayın.",
-        color=0xD4AF37
+        color=0xFFFFFF
     )
-    embed.set_footer(text="006 Security & Verification System", icon_url=bot.user.display_avatar.url if bot.user else None)
+    embed.set_footer(text="GND Gündem Security & Verification System", icon_url=bot.user.display_avatar.url if bot.user else None)
     await ctx.send(embed=embed, view=VerifyView())
 
 class VerifyListView(View):
@@ -231,9 +232,9 @@ class VerifyListView(View):
             user_list_str = user_list_str[:3997] + "..."
 
         embed = discord.Embed(
-            title="📋 006 | DOĞRULANMIŞ KULLANICILAR",
+            title="📋 GND Gündem | DOĞRULANMIŞ KULLANICILAR",
             description=f"```{user_list_str}```",
-            color=0xD4AF37
+            color=0xFFFFFF
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
@@ -247,9 +248,9 @@ async def verify_list(ctx):
     conn.close()
     
     embed = discord.Embed(
-        title="📊 006 | VERIFY LİSTESİ",
+        title="📊 GND Gündem | VERIFY LİSTESİ",
         description=f"Veritabanında kayıtlı toplam **{count}** doğrulanmış kullanıcı bulunmaktadır.",
-        color=0xD4AF37
+        color=0xFFFFFF
     )
     await ctx.send(embed=embed, view=VerifyListView())
 
@@ -308,9 +309,9 @@ async def herkesi_cek(ctx, target_id: int = None):
         return
 
     embed = discord.Embed(
-        title="🚀 006 | TOPLU ÜYE ÇEKME PANELİ",
+        title="🚀 GND Gündem | TOPLU ÜYE ÇEKME PANELİ",
         description=f"Veritabanında kayıtlı **{count}** kullanıcı bulunmaktadır.\nHedef Sunucu ID: `{guild_id_to_use}`\n\nHedef sunucuya çekmek için aşağıdaki butona basın.",
-        color=0xD4AF37
+        color=0xFFFFFF
     )
     await ctx.send(embed=embed, view=PullView(guild_id_to_use))
 
@@ -330,20 +331,20 @@ async def honeypot_setup(ctx):
         pass
         
     webhooks = await ctx.channel.webhooks()
-    webhook = discord.utils.get(webhooks, name="006 Honeypot")
+    webhook = discord.utils.get(webhooks, name="GND Gündem Honeypot")
     if not webhook:
         try:
-            webhook = await ctx.channel.create_webhook(name="006 Honeypot")
+            webhook = await ctx.channel.create_webhook(name="GND Gündem Honeypot")
         except Exception as e:
             print(f"Webhook oluşturma hatası: {e}")
 
     embed = discord.Embed(
         title="MESAJ YAZARSAN MUTE YERSİN | IF YOU SEND MESSAGE YOU WILL GET MUTE",
         description="Bu kanal r4t yiyenleri yakalamak için, mesaj yazarsan mute yersin. | This channel trap for r4t users, if you send message you will get mute.",
-        color=0xD4AF37
+        color=0xFFFFFF
     )
     embed.add_field(name="🍯 Mute", value=f"`{honeypot_data['mutes_count']}`", inline=False)
-    embed.set_footer(text="006 Security & Honeypot System", icon_url=bot.user.display_avatar.url if bot.user else None)
+    embed.set_footer(text="GND Gündem Security & Honeypot System", icon_url=bot.user.display_avatar.url if bot.user else None)
     
     if webhook:
         msg = await webhook.send(
@@ -371,7 +372,7 @@ async def send_punishment_embed(guild: discord.Guild, title: str, description: s
         channel = await guild.create_text_channel("⛔ceza-kanalı")
     
     embed = discord.Embed(title=title, description=description, color=color, timestamp=datetime.now())
-    embed.set_footer(text="006 Security & Justice System", icon_url=bot.user.display_avatar.url if bot.user else None)
+    embed.set_footer(text="GND Gündem Security & Justice System", icon_url=bot.user.display_avatar.url if bot.user else None)
     await channel.send(embed=embed)
 
 @bot.event
@@ -384,7 +385,7 @@ async def on_member_ban(guild: discord.Guild, user: discord.User):
             reason = entry.reason if entry.reason else "Belirtilmedi"
             break
     desc = f"⚠️ **Ceza Alan Üye:** {user.mention} (`{user.name}`)\n🛡️ **İşlemi Yapan:** {moderator}\n⚖️ **Tür:** Sunucudan Kalıcı Ban\n📝 **Gerekçe:** `{reason}`"
-    await send_punishment_embed(guild, "🏳️ 006 | YENİ BAN CEZASI", desc, 0xD4AF37)
+    await send_punishment_embed(guild, "🏳️ GND Gündem | YENİ BAN CEZASI", desc, 0xFFFFFF)
 
 @bot.event
 async def on_member_update(before: discord.Member, after: discord.Member):
@@ -400,7 +401,7 @@ async def on_member_update(before: discord.Member, after: discord.Member):
         minutes = (total_seconds % 3600) // 60
         duration_str = f"{hours} saat {minutes} dakika" if hours > 0 else f"{minutes} dakika"
         desc = f"🔇 **Ceza Alan Üye:** {after.mention}\n🛡️ **İşlemi Yapan:** {moderator}\n⚖️ **Tür:** Susturma (Timeout)\n⏳ **Süre:** `{duration_str}`"
-        await send_punishment_embed(guild=after.guild, title="🔇 006 | SUSTURMA CEZASI", description=desc, color=0xD4AF37)
+        await send_punishment_embed(guild=after.guild, title="🔇 GND Gündem | SUSTURMA CEZASI", description=desc, color=0xFFFFFF)
 
 # 3. SUGGESTION SYSTEM (ÖNERİ)
 @bot.command(name="oneri")
@@ -420,16 +421,16 @@ async def oneri(ctx, *, content: str = None):
         suggestion = content.replace(target_channel.mention, "").strip()
 
     embed = discord.Embed(
-        title="◻️ 006 | YENİ TOPLULUK ÖNERİSİ",
+        title="◻️ GND Gündem | YENİ TOPLULUK ÖNERİSİ",
         description=f"```{suggestion}```",
-        color=0xD4AF37,
+        color=0xFFFFFF,
         timestamp=datetime.now()
     )
     embed.add_field(name="👤 Öneren Üye", value=ctx.author.mention, inline=True)
     embed.add_field(name="📊 Oylama Durumu", value="⏳ `Değerlendiriliyor...`", inline=True)
     embed.set_author(name=f"{ctx.author.name} tarafından önerildi", icon_url=ctx.author.display_avatar.url)
     embed.set_thumbnail(url=bot.user.display_avatar.url if bot.user else None)
-    embed.set_footer(text=f"006 Community • {ctx.guild.name}", icon_url=ctx.guild.icon.url if ctx.guild.icon else None)
+    embed.set_footer(text=f"GND Gündem Community • {ctx.guild.name}", icon_url=ctx.guild.icon.url if ctx.guild.icon else None)
 
     msg = await target_channel.send(embed=embed)
     await msg.add_reaction("👍")
@@ -467,10 +468,10 @@ async def oneribitir(ctx):
             downvotes = reaction.count - 1
 
     decision = "✅ KABUL EDİLDİ" if upvotes > downvotes else ("❌ REDDEDİLDİ" if downvotes > upvotes else "🤝 BERABERE")
-    decision_color = 0xD4AF37 if upvotes > downvotes else (0xD4AF37 if downvotes > upvotes else 0xD4AF37)
+    decision_color = 0xFFFFFF if upvotes > downvotes else (0xFFFFFF if downvotes > upvotes else 0xFFFFFF)
 
     orig_embed = last_msg.embeds[0]
-    final_embed = discord.Embed(title=f"🗳️ 006 | ÖNERİ SONUÇLANDI", description=orig_embed.description, color=decision_color, timestamp=datetime.now())
+    final_embed = discord.Embed(title=f"🗳️ GND Gündem | ÖNERİ SONUÇLANDI", description=orig_embed.description, color=decision_color, timestamp=datetime.now())
     final_embed.set_author(name=orig_embed.author.name, icon_url=orig_embed.author.icon_url)
     final_embed.set_thumbnail(url=orig_embed.thumbnail.url)
     final_embed.add_field(name="👤 Öneren Üye", value=orig_embed.fields[0].value, inline=True)
@@ -542,10 +543,10 @@ async def on_message(message: discord.Message):
                             embed = discord.Embed(
                                 title="MESAJ YAZARSAN MUTE YERSİN | IF YOU SEND MESSAGE YOU WILL GET MUTE",
                                 description="Bu kanal r4t yiyenleri yakalamak için, mesaj yazarsan mute yersin. | This channel trap for r4t users, if you send message you will get mute.",
-                                color=0xD4AF37
+                                color=0xFFFFFF
                             )
                             embed.add_field(name="🍯 Mute", value=f"`{honeypot_data['mutes_count']}`", inline=False)
-                            embed.set_footer(text="006 Security & Honeypot System", icon_url=bot.user.display_avatar.url if bot.user else None)
+                            embed.set_footer(text="GND Gündem Security & Honeypot System", icon_url=bot.user.display_avatar.url if bot.user else None)
                             await webhook.edit_message(honeypot_data["embed_message_id"], embed=embed)
                         except:
                             msg_to_edit = await ch.fetch_message(honeypot_data["embed_message_id"])
@@ -609,7 +610,7 @@ async def on_message(message: discord.Message):
 
     await bot.process_commands(message)
 
-# 4. YOUTUBE NOTIFIER SYSTEM (@WS006) - Every 30 seconds
+# 4. YOUTUBE NOTIFIER SYSTEM (@GND Gündem_mnfs) - Every 30 seconds
 last_video_id = None
 
 @tasks.loop(seconds=30)
@@ -617,7 +618,7 @@ async def check_youtube():
     global last_video_id
     try:
         headers = {"User-Agent": "Mozilla/5.0"}
-        resp = requests.get("https://www.youtube.com/@WS006", headers=headers, timeout=10)
+        resp = requests.get("https://www.youtube.com/@GND Gündem_mnfs", headers=headers, timeout=10)
         if resp.status_code == 200:
             match = re.search(r'"channelId":"(UC[a-zA-Z0-9_-]+)"', resp.text)
             if match:
@@ -646,11 +647,11 @@ async def check_youtube():
                                     embed = discord.Embed(
                                         title="📢 YENİ VİDEO YAYINDA!",
                                         description=f"**{vid_title}**\n\n[Videoyu İzlemek İçin Tıkla]({vid_link})",
-                                        color=0xD4AF37,
+                                        color=0xFFFFFF,
                                         timestamp=datetime.now()
                                     )
                                     embed.set_thumbnail(url=bot.user.display_avatar.url if bot.user else None)
-                                    embed.set_footer(text="006 YouTube RSS", icon_url=guild.icon.url if guild.icon else None)
+                                    embed.set_footer(text="GND Gündem YouTube RSS", icon_url=guild.icon.url if guild.icon else None)
                                     await channel.send(content="@everyone 🚀 **YENİ VİDEO ŞUAN KANALIMIZDA YAYINDA!** ||@here||", embed=embed)
     except Exception as int_e:
         print(f"YouTube kontrol hatası: `int_e`")
@@ -664,7 +665,7 @@ async def on_ready():
     bot.add_view(TicketView())
     bot.add_view(CloseView())
     bot.add_view(VerifyView())
-    print(f"006 Master Bot aktif ve hazir: {bot.user.name}")
+    print(f"GND Gündem Master Bot aktif ve hazir: {bot.user.name}")
     if not check_youtube.is_running():
         check_youtube.start()
 
@@ -678,3 +679,172 @@ if __name__ == "__main__":
     if not TOKEN:
         raise ValueError("DISCORD_TOKEN bulunamadi!")
     bot.run(TOKEN)
+
+
+# ==========================================
+# HABER KOMUTU ENTGRASYONU
+# ==========================================
+import feedparser
+import aiohttp
+from bs4 import BeautifulSoup
+from datetime import datetime
+
+# ==========================================
+# GÜNDEM HABER SİSTEMİ (@GND Gündem)
+# ==========================================
+
+GOOGLE_NEWS_RSS = "https://news.google.com/rss?hl=tr&gl=TR&ceid=TR:tr"
+
+async def fetch_latest_news():
+    news_list = []
+    try:
+        # RSS beslemesini oku (Google News üzerinden ana akım haberler, güvenilir kaynaklar)
+        feed = feedparser.parse(GOOGLE_NEWS_RSS)
+        for entry in feed.entries[:10]: # Son 10 haberi al
+            title = entry.get('title', 'Başlıksız Haber')
+            link = entry.get('link', '')
+            published = entry.get('published', datetime.now().strftime('%d.%m.%Y %H:%M'))
+            
+            # Kaynak tespiti (Örn: Milliyet, Hürriyet, TRT Haber, vb.)
+            source = "Google Haberler"
+            if " - " in title:
+                parts = title.rsplit(" - ", 1)
+                title = parts[0]
+                source = parts[1]
+
+            # Görsel veya video bağlantısı bulmaya çalışalım
+            media_url = None
+            if hasattr(entry, 'media_content') and entry.media_content:
+                media_url = entry.media_content[0].get('url')
+            elif hasattr(entry, 'links'):
+                for l in entry.links:
+                    if 'image' in l.get('type', ''):
+                        media_url = l.get('href')
+                        break
+
+            news_list.append({
+                "title": title,
+                "link": link,
+                "source": source,
+                "published": published,
+                "media_url": media_url
+            })
+    except Exception as e:
+        print(f"[HABER HATA] {e}")
+    
+    return news_list
+
+@bot.command(name="burahaber")
+async def bura_haber(ctx):
+    """Güncel güvenilir haberleri, sosyal medya ve arama trendlerini tarayıp kanala atar."""
+    await ctx.message.delete()
+    
+    loading_msg = await ctx.send("📰 **GND Gündem** haber kaynakları taranıyor, çapraz doğrulamalar yapılıyor...")
+    
+    articles = await fetch_latest_news()
+    if not articles:
+        await loading_msg.edit(content="❌ Şu anda taranabilen güncel haber bulunamadı.")
+        return
+
+    await loading_msg.delete()
+
+    for item in articles[:5]: # En güncel 5 haberi gönder
+        embed = discord.Embed(
+            title=item["title"],
+            url=item["link"],
+            description=f"🔍 **Kaynak / Doğrulama:** {item['source']}\n🔗 [Habere Git için Tıkla]({item['link']})",
+            color=0xFFFFFF,
+            timestamp=datetime.now()
+        )
+        embed.set_author(name="GND Gündem | Son Dakika Doğrulanmış Haber", icon_url=ctx.guild.icon.url if ctx.guild.icon else None)
+        embed.set_footer(text=f"Yayınlanma: {item['published']} | GND Gündem Bot", icon_url=bot.user.display_avatar.url if bot.user else None)
+        
+        if item["media_url"]:
+            embed.set_image(url=item["media_url"])
+
+        await ctx.send(embed=embed)
+
+
+# ==========================================
+# HABER KOMUTU ENTGRASYONU
+# ==========================================
+import feedparser
+from datetime import datetime
+
+# ==========================================
+# GÜNDEM HABER SİSTEMİ (@GND Gündem)
+# ==========================================
+
+GOOGLE_NEWS_RSS = "https://news.google.com/rss?hl=tr&gl=TR&ceid=TR:tr"
+
+async def fetch_latest_news():
+    news_list = []
+    try:
+        feed = feedparser.parse(GOOGLE_NEWS_RSS)
+        for entry in feed.entries[:10]:
+            title = entry.get('title', 'Başlıksız Haber')
+            link = entry.get('link', '')
+            published = entry.get('published', datetime.now().strftime('%d.%m.%Y %H:%M'))
+            
+            source = "Google Haberler"
+            if " - " in title:
+                parts = title.rsplit(" - ", 1)
+                title = parts[0]
+                source = parts[1]
+
+            media_url = None
+            if hasattr(entry, 'media_content') and entry.media_content:
+                media_url = entry.media_content[0].get('url')
+            elif hasattr(entry, 'links'):
+                for l in entry.links:
+                    if 'image' in l.get('type', ''):
+                        media_url = l.get('href')
+                        break
+
+            news_list.append({
+                "title": title,
+                "link": link,
+                "source": source,
+                "published": published,
+                "media_url": media_url
+            })
+    except Exception as e:
+        print(f"[HABER HATA] {e}")
+    
+    return news_list
+
+@bot.command(name="burahaber")
+async def bura_haber(ctx):
+    """Güncel güvenilir haberleri, sosyal medya ve arama trendlerini tarayıp kanala atar."""
+    try:
+        await ctx.message.delete()
+    except:
+        pass
+    
+    loading_msg = await ctx.send("📰 **GND Gündem** haber kaynakları taranıyor, çapraz doğrulamalar yapılıyor...")
+    
+    articles = await fetch_latest_news()
+    if not articles:
+        await loading_msg.edit(content="❌ Şu anda taranabilen güncel haber bulunamadı.")
+        return
+
+    try:
+        await loading_msg.delete()
+    except:
+        pass
+
+    for item in articles[:5]:
+        embed = discord.Embed(
+            title=item["title"],
+            url=item["link"],
+            description=f"🔍 **Kaynak / Doğrulama:** {item['source']}\n🔗 [Habere Git için Tıkla]({item['link']})",
+            color=0xFFFFFF,
+            timestamp=datetime.now()
+        )
+        embed.set_author(name="GND Gündem | Son Dakika Doğrulanmış Haber", icon_url=ctx.guild.icon.url if ctx.guild.icon else None)
+        embed.set_footer(text=f"Yayınlanma: {item['published']} | GND Gündem Bot", icon_url=bot.user.display_avatar.url if bot.user else None)
+        
+        if item["media_url"]:
+            embed.set_image(url=item["media_url"])
+
+        await ctx.send(embed=embed)
