@@ -662,8 +662,9 @@ async def before_check_youtube():
 
 @bot.event
 async def on_ready():
-    if not auto_news_loop.is_running():
-        auto_news_loop.start()
+    if not background_news_sender.is_running():
+        background_news_sender.start()
+
     try:
         await bot.tree.sync()
         print("[SLASH] Komutlar senkronize edildi!")
@@ -680,7 +681,7 @@ async def on_ready():
 
 import feedparser
 
-GOOGLE_NEWS_RSS = "https://news.google.com/rss?hl=tr&gl=TR&ceid=TR:tr"
+GOOGLE_NEWS_RSS = "https://news.google.com/rss/search?q=gündem&hl=tr&gl=TR&ceid=TR:tr"
 
 async def fetch_latest_news():
     news_list = []
@@ -782,7 +783,7 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 # GÜNDEM HABER SİSTEMİ (@GND Gündem)
 # ==========================================
 
-GOOGLE_NEWS_RSS = "https://news.google.com/rss?hl=tr&gl=TR&ceid=TR:tr"
+GOOGLE_NEWS_RSS = "https://news.google.com/rss/search?q=gündem&hl=tr&gl=TR&ceid=TR:tr"
 
 
 
