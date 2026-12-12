@@ -662,6 +662,8 @@ async def before_check_youtube():
 
 @bot.event
 async def on_ready():
+    if not auto_news_loop.is_running():
+        auto_news_loop.start()
     try:
         await bot.tree.sync()
         print("[SLASH] Komutlar senkronize edildi!")
@@ -782,3 +784,66 @@ async def bura_haber(ctx):
             embed.set_image(url=item["media_url"])
 
         await ctx.send(embed=embed)
+
+
+# ==========================================
+# OTOMATİK HABER AKIŞ SİSTEMİ (1 Dakikada Bir)
+# ==========================================
+
+NEWS_CHANNEL_ID = None
+sent_news_links = set()
+
+@bot.command(name="haberkanal")
+@commands.has_permissions(administrator=True)
+async def haber_kanal(ctx, channel: discord.TextChannel = None):
+    """Haberlerin sürekli otomatik akacağı kanalı ayarlar."""
+    global NEWS_CHANNEL_ID
+    if not channel:
+        channel = ctx.channel
+    
+    NEWS_CHANNEL_ID = channel.id
+    await ctx.send(f"✅ Haber akış kanalı başarıyla {channel.mention} olarak ayarlandı! Her 1 dakikada bir yeni haberler buraya düşecek.")
+
+@tasks.loop(minutes=1)
+async def auto_news_loop():
+    global NEWS_CHANNEL_ID, sent_news_links
+    if not NEWS_CHANNEL_ID:
+        return
+    
+    channel = bot.get_channel(NEWS_CHANNEL_ID)
+    if not channel:
+        return
+
+    articles = await fetch_latest_news()
+    if not articles:
+        return
+
+    # En yeni haberi kontrol et (Döngüde eskileri tekrar atmamak için)
+    for item in reversed(articles[:3]): # Son 3 haberden yeni olanları at
+        if item["link"] in sent_news_links:
+            continue
+        
+        sent_news_links.add(item["link"])
+        if len(sent_news_links) > 100: # Hafızayı şişirmesin
+            sent_news_links.pop()
+
+        embed = discord.Embed(
+            title=item["title"],
+            url=item["link"],
+            description=f"🔍 **Kaynak / Doğrulama:** {item['source']}\n🔗 [Habere Git için Tıkla]({item['link']})",
+            color=0xFFFFFF,
+            timestamp=datetime.now()
+        )
+        embed.set_author(name="GND Gündem | Son Dakika Doğrulanmış Haber", icon_url=channel.guild.icon.url if channel.guild.icon else None)
+        embed.set_footer(text=f"Yayınlanma: {item['published']} | GND Gündem Bot", icon_url=bot.user.display_avatar.url if bot.user else None)
+        
+        if item["media_user"] if "media_user" in item else item.get("media_url"):
+            embed.set_image(url=item["media_url"])
+
+        await channel.send(embed=embed)
+
+@auto_news_loop.before_loop
+async def before_auto_news():
+    await bot.wait_until_ready()
+
+# Döngüyü on_ready içine eklemek yerine burada başlatıyoruz
