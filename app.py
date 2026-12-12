@@ -839,7 +839,7 @@ async def haber_kanal(ctx, channel: discord.TextChannel = None):
     if not channel:
         channel = ctx.channel
     AUTO_NEWS_CHANNEL_ID = channel.id
-        await ctx.send(f"🤖 **GND Gündem Otomatik Haber Algılayıcısı Başlatıldı!**\n✅ Haber akış kanalı {channel.mention} olarak ayarlandı.")
+await ctx.send(f"🤖 **GND Gündem Otomatik Haber Algılayıcısı Başlatıldı!**\n✅ Haber akış kanalı {channel.mention} olarak ayarlandı.")
 
 @tasks.loop(minutes=1)
 async def background_news_sender():
