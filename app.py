@@ -798,40 +798,6 @@ async def fetch_latest_news():
         print(f"[HABER HATA] {e}")
     return news_list
 
-@bot.command(name="burahaber")
-async def bura_haber(ctx):
-    try:
-        await ctx.message.delete()
-    except:
-        pass
-    
-    loading_msg = await ctx.send("📰 **GND Gündem** haber kaynakları taranıyor, çapraz doğrulamalar yapılıyor...")
-    articles = await fetch_latest_news()
-    if not articles:
-        await loading_msg.edit(content="❌ Şu anda taranabilen güncel haber bulunamadı.")
-        return
-
-    try:
-        await loading_msg.delete()
-    except:
-        pass
-
-    for item in articles[:5]:
-        embed = discord.Embed(
-            title=item["title"],
-            url=item["link"],
-            description=f"🔍 **Kaynak / Doğrulama:** {item['source']}\n🔗 [Habere Git için Tıkla]({item['link']})",
-            color=0xFFFFFF,
-            timestamp=datetime.now()
-        )
-        embed.set_author(name="GND Gündem | Son Dakika Doğrulanmış Haber", icon_url=ctx.guild.icon.url if ctx.guild.icon else None)
-        embed.set_footer(text=f"Yayınlanma: {item['published']} | GND Gündem Bot", icon_url=bot.user.display_avatar.url if bot.user else None)
-        
-        if item["media_url"]:
-            embed.set_image(url=item["media_url"])
-
-        await ctx.send(embed=embed)
-
 @bot.command(name="haberkanal")
 @commands.has_permissions(administrator=True)
 async def haber_kanal(ctx, channel: discord.TextChannel = None):
