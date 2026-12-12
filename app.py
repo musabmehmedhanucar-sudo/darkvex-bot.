@@ -677,53 +677,26 @@ async def on_ready():
         check_youtube.start()
 
 # --- MAIN RUNNER ---
-if __name__ == "__main__":
-    t = threading.Thread(target=run_flask)
-    t.daemon = True
-    t.start()
 
-    TOKEN = os.environ.get("DISCORD_TOKEN")
-    if not TOKEN:
-        raise ValueError("DISCORD_TOKEN bulunamadi!")
-    bot.run(TOKEN)
-
-
-# ==========================================
-# HABER KOMUTU ENTGRASYONU
-# ==========================================
 import feedparser
-import aiohttp
-from bs4 import BeautifulSoup
-from datetime import datetime
-
-intents = discord.Intents.default()
-intents.message_content = True
-bot = commands.Bot(command_prefix="!", intents=intents)
-
-# ==========================================
-# GÜNDEM HABER SİSTEMİ (@GND Gündem)
-# ==========================================
 
 GOOGLE_NEWS_RSS = "https://news.google.com/rss?hl=tr&gl=TR&ceid=TR:tr"
 
 async def fetch_latest_news():
     news_list = []
     try:
-        # RSS beslemesini oku (Google News üzerinden ana akım haberler, güvenilir kaynaklar)
         feed = feedparser.parse(GOOGLE_NEWS_RSS)
-        for entry in feed.entries[:10]: # Son 10 haberi al
+        for entry in feed.entries[:10]:
             title = entry.get('title', 'Başlıksız Haber')
             link = entry.get('link', '')
             published = entry.get('published', datetime.now().strftime('%d.%m.%Y %H:%M'))
             
-            # Kaynak tespiti (Örn: Milliyet, Hürriyet, TRT Haber, vb.)
             source = "Google Haberler"
             if " - " in title:
                 parts = title.rsplit(" - ", 1)
                 title = parts[0]
                 source = parts[1]
 
-            # Görsel veya video bağlantısı bulmaya çalışalım
             media_url = None
             if hasattr(entry, 'media_content') and entry.media_content:
                 media_url = entry.media_content[0].get('url')
@@ -744,10 +717,6 @@ async def fetch_latest_news():
         print(f"[HABER HATA] {e}")
     
     return news_list
-
-
-
-
 
 @bot.command(name="burahaber")
 async def bura_haber(ctx):
@@ -786,64 +755,41 @@ async def bura_haber(ctx):
         await ctx.send(embed=embed)
 
 
+if __name__ == "__main__":
+    t = threading.Thread(target=run_flask)
+    t.daemon = True
+    t.start()
+
+    TOKEN = os.environ.get("DISCORD_TOKEN")
+    if not TOKEN:
+        raise ValueError("DISCORD_TOKEN bulunamadi!")
+    bot.run(TOKEN)
+
+
 # ==========================================
-# OTOMATİK HABER AKIŞ SİSTEMİ (1 Dakikada Bir)
+# HABER KOMUTU ENTGRASYONU
+# ==========================================
+import feedparser
+import aiohttp
+from bs4 import BeautifulSoup
+from datetime import datetime
+
+intents = discord.Intents.default()
+intents.message_content = True
+bot = commands.Bot(command_prefix="!", intents=intents)
+
+# ==========================================
+# GÜNDEM HABER SİSTEMİ (@GND Gündem)
 # ==========================================
 
-NEWS_CHANNEL_ID = None
-sent_news_links = set()
+GOOGLE_NEWS_RSS = "https://news.google.com/rss?hl=tr&gl=TR&ceid=TR:tr"
 
-@bot.command(name="haberkanal")
-@commands.has_permissions(administrator=True)
-async def haber_kanal(ctx, channel: discord.TextChannel = None):
-    """Haberlerin sürekli otomatik akacağı kanalı ayarlar."""
-    global NEWS_CHANNEL_ID
-    if not channel:
-        channel = ctx.channel
-    
-    NEWS_CHANNEL_ID = channel.id
-    await ctx.send(f"✅ Haber akış kanalı başarıyla {channel.mention} olarak ayarlandı! Her 1 dakikada bir yeni haberler buraya düşecek.")
 
-@tasks.loop(minutes=1)
-async def auto_news_loop():
-    global NEWS_CHANNEL_ID, sent_news_links
-    if not NEWS_CHANNEL_ID:
-        return
-    
-    channel = bot.get_channel(NEWS_CHANNEL_ID)
-    if not channel:
-        return
 
-    articles = await fetch_latest_news()
-    if not articles:
-        return
 
-    # En yeni haberi kontrol et (Döngüde eskileri tekrar atmamak için)
-    for item in reversed(articles[:3]): # Son 3 haberden yeni olanları at
-        if item["link"] in sent_news_links:
-            continue
-        
-        sent_news_links.add(item["link"])
-        if len(sent_news_links) > 100: # Hafızayı şişirmesin
-            sent_news_links.pop()
 
-        embed = discord.Embed(
-            title=item["title"],
-            url=item["link"],
-            description=f"🔍 **Kaynak / Doğrulama:** {item['source']}\n🔗 [Habere Git için Tıkla]({item['link']})",
-            color=0xFFFFFF,
-            timestamp=datetime.now()
-        )
-        embed.set_author(name="GND Gündem | Son Dakika Doğrulanmış Haber", icon_url=channel.guild.icon.url if channel.guild.icon else None)
-        embed.set_footer(text=f"Yayınlanma: {item['published']} | GND Gündem Bot", icon_url=bot.user.display_avatar.url if bot.user else None)
-        
-        if item["media_user"] if "media_user" in item else item.get("media_url"):
-            embed.set_image(url=item["media_url"])
 
-        await channel.send(embed=embed)
 
-@auto_news_loop.before_loop
-async def before_auto_news():
-    await bot.wait_until_ready()
 
-# Döngüyü on_ready içine eklemek yerine burada başlatıyoruz
+
+
