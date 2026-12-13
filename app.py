@@ -759,7 +759,7 @@ async def bura_haber(ctx):
 # ==========================================
 # GND GÜNDEM OTOMATİK HABER SİSTEMİ
 # ==========================================
-GOOGLE_NEWS_RSS = "https://news.google.com/rss/search?q=gündem&hl=tr&gl=TR&ceid=TR:tr"
+GOOGLE_NEWS_RSS = "https://news.google.com/home?hl=tr&gl=TR&ceid=TR:tr"
 AUTO_NEWS_CHANNEL_ID = None
 sent_news_links = set()
 
