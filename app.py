@@ -756,17 +756,29 @@ async def bura_haber(ctx):
 
 
 
-# ==========================================
-# GND GÜNDEM OTOMATİK HABER SİSTEMİ
-# ==========================================
-GOOGLE_NEWS_RSS = "https://news.google.com/home?hl=tr&gl=TR&ceid=TR:tr"
-AUTO_NEWS_CHANNEL_ID = None
-sent_news_links = set()
 
-async def fetch_latest_news():
+
+# ==========================================
+# GND GÜNDEM ÇOKLU KATEGORİ HABER SİSTEMİ
+# ==========================================
+NEWS_FEEDS = {
+    "global": "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGx1YlY4U0FuUnlHZ0pVVWlnQVAB?hl=tr&gl=TR&ceid=TR%3Atr",
+    "mizahi": "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNREpxYW5RU0FuUnlHZ0pVVWlnQVAB?hl=tr&gl=TR&ceid=TR%3Atr",
+    "turkiye": "https://news.google.com/topics/CAAqIggKIhxDQkFTRHdvSkwyMHZNREY2Ym1OZkVnSjBjaWdBUAE?hl=tr&gl=TR&ceid=TR%3Atr"
+}
+
+ACTIVE_NEWS_CHANNELS = {
+    "global": None,
+    "mizahi": None,
+    "turkiye": None
+}
+
+sent_multi_news_links = set()
+
+async def fetch_category_news(url):
     news_list = []
     try:
-        feed = feedparser.parse(GOOGLE_NEWS_RSS)
+        feed = feedparser.parse(url)
         for entry in feed.entries[:10]:
             title = entry.get('title', 'Başlıksız Haber')
             link = entry.get('link', '')
@@ -798,70 +810,82 @@ async def fetch_latest_news():
         print(f"[HABER HATA] {e}")
     return news_list
 
-@bot.command(name="haberkanal")
+@bot.command(name="haberkanalglobal")
 @commands.has_permissions(administrator=True)
-async def haber_kanal(ctx, channel: discord.TextChannel = None):
-    global AUTO_NEWS_CHANNEL_ID
+async def haber_kanal_global(ctx, channel: discord.TextChannel = None):
+    global ACTIVE_NEWS_CHANNELS
     if not channel:
         channel = ctx.channel
-    AUTO_NEWS_CHANNEL_ID = channel.id
-    await ctx.send(f"🤖 **GND Gündem Otomatik Haber Algılayıcısı Başlatıldı!**\n✅ Haber akış kanalı {channel.mention} olarak ayarlandı.")
+    ACTIVE_NEWS_CHANNELS["global"] = channel.id
+    await ctx.send(f"🤖 **GND Gündem | Global Haber Algılayıcısı Başlatıldı!**\n✅ Global haberler {channel.mention} kanalına akacak.")
+
+@bot.command(name="haberkanalmizahi")
+@commands.has_permissions(administrator=True)
+async def haber_kanal_mizahi(ctx, channel: discord.TextChannel = None):
+    global ACTIVE_NEWS_CHANNELS
+    if not channel:
+        channel = ctx.channel
+    ACTIVE_NEWS_CHANNELS["mizahi"] = channel.id
+    await ctx.send(f"🤖 **GND Gündem | Mizah Haber Algılayıcısı Başlatıldı!**\n✅ Mizah haberleri {channel.mention} kanalına akacak.")
+
+@bot.command(name="haberkanalturkiye")
+@commands.has_permissions(administrator=True)
+async def haber_kanal_turkiye(ctx, channel: discord.TextChannel = None):
+    global ACTIVE_NEWS_CHANNELS
+    if not channel:
+        channel = ctx.channel
+    ACTIVE_NEWS_CHANNELS["turkiye"] = channel.id
+    await ctx.send(f"🤖 **GND Gündem | Türkiye Haber Algılayıcısı Başlatıldı!**\n✅ Türkiye haberleri {channel.mention} kanalına akacak.")
 
 @tasks.loop(minutes=1)
-async def background_news_sender():
-    global AUTO_NEWS_CHANNEL_ID, sent_news_links
-    if not AUTO_NEWS_CHANNEL_ID:
-        return
+async def multi_news_sender():
+    global ACTIVE_NEWS_CHANNELS, sent_multi_news_links
     
-    channel = bot.get_channel(AUTO_NEWS_CHANNEL_ID)
-    if not channel:
-        return
-
-    articles = await fetch_latest_news()
-    if not articles:
-        return
-
-    for item in reversed(articles[:3]):
-        if item["link"] in sent_news_links:
+    for category, channel_id in ACTIVE_NEWS_CHANNELS.items():
+        if not channel_id:
             continue
         
-        sent_news_links.add(item["link"])
-        if len(sent_news_links) > 150:
-            sent_news_links.pop()
+        channel = bot.get_channel(channel_id)
+        if not channel:
+            continue
 
-        embed = discord.Embed(
-            title=item["title"],
-            url=item["link"],
-            description=f"🔍 **Kaynak / Doğrulama:** {item['source']}\n🔗 [Habere Git için Tıkla]({item['link']})",
-            color=0xFFFFFF,
-            timestamp=datetime.now()
-        )
-        embed.set_author(name="GND Gündem | Son Dakika Doğrulanmış Haber", icon_url=channel.guild.icon.url if channel.guild.icon else None)
-        embed.set_footer(text=f"Yayınlanma: {item['published']} | GNDGündem Bot", icon_url=bot.user.display_avatar.url if bot.user else None)
-        
-        if item["media_url"]:
-            embed.set_image(url=item["media_url"])
+        url = NEWS_FEEDS.get(category)
+        if not url:
+            continue
 
-        await channel.send(embed=embed)
+        articles = await fetch_category_news(url)
+        if not articles:
+            continue
 
-@background_news_sender.before_loop
-async def before_background_news():
+        for item in reversed(articles[:3]):
+            unique_key = f"{category}_{item['link']}"
+            if unique_key in sent_multi_news_links:
+                continue
+            
+            sent_multi_news_links.add(unique_key)
+            if len(sent_multi_news_links) > 300:
+                sent_multi_news_links.pop()
+
+            embed = discord.Embed(
+                title=item["title"],
+                url=item["link"],
+                description=f"🔍 **Kaynak / Doğrulama:** {item['source']}\n🔗 [Habere Git için Tıkla]({item['link']})",
+                color=0xFFFFFF,
+                timestamp=datetime.now()
+            )
+            embed.set_author(name=f"GND Gündem | {category.upper()} Son Dakika Haber", icon_url=channel.guild.icon.url if channel.guild.icon else None)
+            embed.set_footer(text=f"Yayınlanma: {item['published']} | GND Gündem Bot", icon_url=bot.user.display_avatar.url if bot.user else None)
+            
+            if item["media_url"]:
+                embed.set_image(url=item["media_url"])
+
+            await channel.send(embed=embed)
+
+@multi_news_sender.before_loop
+async def before_multi_news():
     await bot.wait_until_ready()
 
 @bot.event
-async def on_ready_news_start():
-    if not background_news_sender.is_running():
-        background_news_sender.start()
-
-
-if __name__ == "__main__":
-    t = threading.Thread(target=run_flask)
-    t.daemon = True
-    t.start()
-
-    TOKEN = os.environ.get("DISCORD_TOKEN")
-    if not TOKEN:
-        raise ValueError("DISCORD_TOKEN bulunamadi!")
-    bot.run(TOKEN)
-
-
+async def on_ready_multi_news_start():
+    if not multi_news_sender.is_running():
+        multi_news_sender.start()
