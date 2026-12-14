@@ -889,3 +889,11 @@ async def before_multi_news():
 async def on_ready_multi_news_start():
     if not multi_news_sender.is_running():
         multi_news_sender.start()
+
+def run_flask():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+
+if __name__ == "__main__":
+    threading.Thread(target=run_flask, daemon=True).start()
+    bot.run(os.environ.get("DISCORD_TOKEN"))
